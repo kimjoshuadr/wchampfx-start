@@ -147,7 +147,7 @@ try{
     player.on('ended',()=>{looped=true;});
     player.on('timeupdate',d=>{
       if(looped&&d.seconds<2){looped=false;max=d.seconds;return;}
-      if(d.seconds>max)max=d.seconds;
+      if(d.seconds>max&&d.seconds-max<2)max=d.seconds; // only natural progress raises max, so a jump can't "unlock" itself
     });
     player.on('seeked',d=>{
       const s=d.seconds,loop=(looped||(d.duration&&max>d.duration-2))&&s<2;
