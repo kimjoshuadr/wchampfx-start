@@ -24,13 +24,9 @@ h1 em{font-style:normal;color:var(--gold)}
 .top p.sub{font-size:clamp(17px,2vw,20px);color:var(--mute);margin:18px auto 0;max-width:46ch}
 .video{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 30% 20%,#2a2416,#0f1013 60%);border:1px solid #3a3222;box-shadow:0 30px 90px rgba(0,0,0,.55)}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.play{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:inherit}
-.play i{width:100px;height:100px;border-radius:50%;background:var(--gold);display:grid;place-items:center;box-shadow:0 0 0 12px rgba(214,170,82,.15)}
-.play i::after{content:"";border-left:30px solid #16120a;border-top:18px solid transparent;border-bottom:18px solid transparent;margin-left:8px}
-.play strong{font-family:Archivo;font-size:clamp(20px,3vw,28px)}
-.play span{color:var(--mute);font-size:15px}
-.play:focus-visible,.btn:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
-.vlink{display:block;margin-top:10px;font-size:13px;color:var(--mute);text-align:center}
+.unmute{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding:0 16px 18px;font:inherit;font-size:14px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(0,0,0,.7)}
+.unmute.off{opacity:0}
+.unmute:focus-visible,.btn:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
 .apply{padding:48px 0 64px}
 .apply h2{text-align:center;font-size:clamp(26px,3.6vw,38px);font-weight:800}
 .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:16px 0 24px}
@@ -68,7 +64,7 @@ section.band .lead{color:var(--mute);text-align:center;max-width:60ch;margin:12p
 .wbtn:focus-visible,.wfloat:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
 footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--mute);font-size:13px;text-align:center}
 footer p{max-width:90ch;margin:8px auto 0}
-@media(max-width:600px){.top{padding-top:36px}.wrap{padding:0 14px}.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stats div:last-child{grid-column:1/-1}.form iframe{height:600px}.play i{width:76px;height:76px}}
+@media(max-width:600px){.top{padding-top:36px}.wrap{padding:0 14px}.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stats div:last-child{grid-column:1/-1}.form iframe{height:600px}}
 html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -83,8 +79,7 @@ html{scroll-behavior:smooth}
 </div></section>
 
 <div class="wrap">
-  <div class="video" id="video"><button class="play" id="play" aria-label="Play the free training"><i></i><strong>Just give me 10 minutes</strong><span>Free training · 14 min · sound on</span></button></div>
-  <a class="vlink" href="https://www.youtube.com/watch?v=AHytpF3Bt84">Video not playing? Watch it on YouTube</a>
+  <div class="video" id="video"><iframe id="vsl" src="https://player.vimeo.com/video/1227689641?autoplay=1&amp;muted=1&amp;loop=1&amp;controls=0&amp;keyboard=0&amp;playsinline=1&amp;dnt=1&amp;title=0&amp;byline=0&amp;portrait=0" title="Free training" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen tabindex="-1"></iframe><button class="unmute" id="unmute" aria-label="Tap for sound">🔊 Tap for sound</button></div>
 </div>
 
 <section class="apply" id="apply"><div class="wrap">
@@ -131,15 +126,6 @@ const stories=[
  ["t-fidencio","\"100x better than before\"","Pattern A has given me confidence in my trading, journaling has helped improve my accountability.","Fidencio · community member",481,298]];
 document.getElementById('stories').innerHTML=stories.map(([f,h,q,c,w,ht])=>`<figure class="t"><img src="${IMG[f]}" alt="${h}: screenshot shared by ${c.split(' · ')[0]}" width="${w}" height="${ht}" loading="lazy"><div><strong>${h}</strong>${q?`<q>${q}</q>`:''}<cite>${c}</cite></div></figure>`).join('');
 
-document.getElementById('play').addEventListener('click',()=>{
-  const f=document.createElement('iframe');
-  f.src='https://www.youtube-nocookie.com/embed/AHytpF3Bt84?autoplay=1&rel=0&modestbranding=1';
-  f.title='Just give me 10 minutes';
-  f.allow='autoplay; encrypted-media; picture-in-picture';
-  f.allowFullscreen=true;
-  const v=document.getElementById('video');v.innerHTML='';v.appendChild(f);
-});
-
 try{
   const q=new URLSearchParams(location.search),keep=new URLSearchParams();
   ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid'].forEach(k=>{if(q.get(k))keep.set(k,q.get(k))});
@@ -149,6 +135,33 @@ try{
   }
 }catch(e){}
 }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@vimeo/player@2.24.0/dist/player.min.js"></script>
+<script>
+try{
+  const frame=document.getElementById('vsl'),unmute=document.getElementById('unmute');
+  if(window.Vimeo&&frame){
+    const player=new Vimeo.Player(frame);
+    let max=0,looped=false;
+    player.on('ended',()=>{looped=true;});
+    player.on('timeupdate',d=>{
+      if(looped&&d.seconds<2){looped=false;max=d.seconds;return;}
+      if(d.seconds>max)max=d.seconds;
+    });
+    player.on('seeked',d=>{
+      const s=d.seconds,loop=(looped||(d.duration&&max>d.duration-2))&&s<2;
+      if(loop){looped=false;max=s;return;}
+      if(s>max+1||s<max-1)player.setCurrentTime(max).catch(()=>{});
+    });
+    player.on('pause',()=>{player.play().catch(()=>{});});
+    player.ready().then(()=>{player.setMuted(true);return player.play();}).catch(()=>{});
+    unmute.addEventListener('click',()=>{
+      player.setMuted(false);player.setVolume(1);player.play().catch(()=>{});
+      unmute.classList.add('off');
+    });
+  }
+}catch(e){}
 </script>
 </body>
 </html>
